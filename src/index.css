@@ -1,0 +1,217 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --space: #04020f;
+  --gold: #ffd27e;
+  --pink: #ffb6d5;
+  --purple: #b79bff;
+  --soft: #f6f4ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--space);
+  color: var(--soft);
+  font-family: 'Inter', system-ui, sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+/* Hide native cursor only inside the explorable universe, we draw our own */
+.universe-cursor .universe-canvas {
+  cursor: none;
+}
+
+/* ---------- Neon text glow helpers ---------- */
+.glow-gold {
+  text-shadow:
+    0 0 8px rgba(255, 210, 126, 0.55),
+    0 0 28px rgba(255, 210, 126, 0.35),
+    0 0 60px rgba(255, 190, 92, 0.25);
+}
+.glow-pink {
+  text-shadow:
+    0 0 10px rgba(255, 158, 199, 0.6),
+    0 0 34px rgba(255, 158, 199, 0.4),
+    0 0 80px rgba(255, 127, 178, 0.28);
+}
+.glow-soft {
+  text-shadow:
+    0 0 12px rgba(246, 244, 255, 0.5),
+    0 0 40px rgba(207, 224, 255, 0.3);
+}
+
+/* ---------- Deep space backdrop with soft nebulae ---------- */
+.space {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(120% 90% at 18% 12%, rgba(42, 26, 107, 0.5) 0%, transparent 55%),
+    radial-gradient(100% 80% at 82% 22%, rgba(74, 31, 94, 0.38) 0%, transparent 50%),
+    radial-gradient(110% 90% at 78% 78%, rgba(18, 37, 92, 0.45) 0%, transparent 55%),
+    radial-gradient(90% 70% at 12% 82%, rgba(90, 42, 77, 0.28) 0%, transparent 50%),
+    linear-gradient(160deg, #07041a 0%, #04020f 55%, #02010a 100%);
+}
+
+.nebula {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: 0.5;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Slow drift of the nebulae (subtle parallax-ish movement) */
+@keyframes driftA {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(40px, -30px) scale(1.15); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+@keyframes driftB {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-50px, 20px) scale(1.1); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+@keyframes driftC {
+  0% { transform: translate(0, 0) scale(1.05); }
+  50% { transform: translate(24px, 34px) scale(1); }
+  100% { transform: translate(0, 0) scale(1.05); }
+}
+@keyframes driftD {
+  0% { transform: translate(0, 0) scale(1.1); }
+  50% { transform: translate(-44px, -18px) scale(1); }
+  100% { transform: translate(0, 0) scale(1.1); }
+}
+
+/* ---------- Titles & shimmering underline ---------- */
+.hairline {
+  height: 1px;
+  width: min(220px, 60vw);
+  background: linear-gradient(90deg, transparent, rgba(255, 210, 126, 0.7), transparent);
+}
+
+@keyframes shimmer {
+  to { background-position: 200% center; }
+}
+.shimmer-text {
+  background: linear-gradient(
+    100deg,
+    #f6f4ff 20%,
+    #ffd27e 40%,
+    #ffb6d5 50%,
+    #b79bff 60%,
+    #f6f4ff 80%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 6s linear infinite;
+}
+
+/* Glowing pulsing button */
+.btn-enter {
+  position: relative;
+  letter-spacing: 0.35em;
+}
+.btn-enter::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 210, 126, 0.55);
+  animation: breathe 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 0.5; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+/* ---------- Custom mouse cursor halo ---------- */
+.cursor-halo {
+  position: fixed;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 18px rgba(255, 210, 126, 0.35), inset 0 0 12px rgba(255, 210, 126, 0.2);
+  pointer-events: none;
+  z-index: 90;
+  transition: transform 0.15s ease, border-color 0.2s ease;
+  transform: translate(-50%, -50%);
+}
+.cursor-halo.hovering {
+  border-color: rgba(255, 210, 126, 0.9);
+  transform: translate(-50%, -50%) scale(1.6);
+  box-shadow: 0 0 26px rgba(255, 210, 126, 0.6), inset 0 0 18px rgba(255, 210, 126, 0.35);
+}
+
+/* ---------- Vignette for cinematic edges ---------- */
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 120% at 50% 50%, transparent 55%, rgba(2, 1, 10, 0.75) 100%);
+  pointer-events: none;
+}
+
+/* ---------- Progress indicator shimmer ---------- */
+.progress-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(246, 244, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: all 0.5s ease;
+}
+.progress-dot.found {
+  background: radial-gradient(circle at 35% 30%, #fff, var(--gold) 60%);
+  border-color: var(--gold);
+  box-shadow: 0 0 12px rgba(255, 210, 126, 0.8);
+}
+
+/* ---------- Fallback CSS starfield (no-WebGL) ---------- */
+.fallback-stars {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+.fallback-star {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, rgba(255, 210, 126, 0.6));
+  /* start faded so stars don't flash at full brightness on first paint,
+     and apply the backwards fill so the pre-animation state matches */
+  opacity: 0.25;
+  transform-origin: center;
+  animation: fallbackTwinkle var(--dur, 3s) ease-in-out backwards infinite;
+}
+@keyframes fallbackTwinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+/* ---------- Reduced motion ------------- */
+@media (prefers-reduced-motion: reduce) {
+  .nebula, .fallback-star, .shimmer-text, .btn-enter::before {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
