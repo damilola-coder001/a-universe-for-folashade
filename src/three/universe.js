@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { config, PALETTE } from '../config';
 import { starVertexShader, starFragmentShader, specialVertexShader, specialFragmentShader } from './shaders';
-import { heartWorldPositions, buildHeartPolyline } from './constellation';
+import { heartWorldPositions, buildHeartPolyline, heartExtentsAt } from './constellation';
 import { buildTextPositions, fitPointCount } from './textPoints';
 import { Fireworks } from './fireworks';
 
@@ -51,6 +51,7 @@ export class UniverseEngine {
     this.camera.lookAt(LOOK_TARGET);
 
     this._buildBackgroundStars();
+    this._fitHeart();
     this._buildSpecialStars();
     this._buildConstellation();
 
@@ -131,8 +132,33 @@ export class UniverseEngine {
   // ---------------------------------------------
   // Special glowing stars (sit on the heart path)
   // ---------------------------------------------
+  // ---------------------------------------------
+  // Heart layout — fits the constellation into the visible viewport
+  // so ALL special stars project on-screen and stay clickable regardless
+  // of window/device aspect ratio (a fixed ±256 world-unit heart pushed
+  // the left/right stars off-screen anchor on narrow windows).
+  // ---------------------------------------------
+  _fitHeart() {
+    const aspect = this.w / this.h;
+    // frustum: camera at origin, looking at z=-900, fov 55deg
+    const halfH = 900 * Math.tan((55 * Math.PI) / 360); // ~468
+    const halfW = halfH * aspect;
+
+    // keep the heart comfortably inside the view (margins also leave room
+    // for the cursor parallax and the star glow sprites)
+    const marginX = 0.74;
+    const marginY = 0.78;
+    const base = heartExtentsAt(16); // extents of the classic scale-16 heart
+    const scaleX = ((halfW * marginX) / base.halfWidth) * 16;
+    const scaleY = ((halfH * marginY) / base.top) * 16;
+
+    // clamp to a sane range so stars never get tiny or absurdly far apart
+    this.heartScale = Math.max(9, Math.min(scaleX, scaleY, 30));
+    this.heartOffset = 90 * (this.heartScale / 16);
+  }
+
   _buildSpecialStars() {
-    const worldPos = heartWorldPositions(this.total);
+    const worldPos = heartWorldPositions(this.total, -900, this.heartScale, this.heartOffset);
     this.special = worldPos;
 
     const positions = new Float32Array(this.total * 3);
@@ -183,7 +209,11 @@ export class UniverseEngine {
     const outline = buildHeartPolyline(SAMPLES);
     const verts = [];
     for (let i = 0; i < SAMPLES; i++) {
-      verts.push(outline[i].x * 16, outline[i].y * 16 + 90, -900);
+      verts.push(
+        outline[i].x * this.heartScale,
+        outline[i].y * this.heartScale + this.heartOffset,
+        -900
+      );
     }
     // close the loop
     verts.push(verts[0], verts[1], verts[2]);
@@ -237,14 +267,17 @@ export class UniverseEngine {
     }
     const idx = this._pickStar(x, y, rect.width, rect.height);
     this._setHover(idx);
-    if (isDown && idx >= 0 && !this.discovered.includes(idx)) {
+    // Allow tapping any star (even one already discovered earlier) so every
+    // star always reacts. Discovery only advances once per star (guarded in
+    // returnToUniverse). No star should ever feel dead.
+    if (isDown && idx >= 0) {
       this._onStarTap(idx);
     }
   }
 
   _pickStar(cssX, cssY, w, h) {
     let best = -1;
-    let bestD = 40; // pick radius in css px
+    let bestD = 56; // generous pick radius (css px) so taps near the glow register
     const v = new THREE.Vector3();
     for (let i = 0; i < this.total; i++) {
       const p = this.special[i];
@@ -467,6 +500,39 @@ export class UniverseEngine {
     this.camera.aspect = this.w / this.h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(this.w, this.h);
+    this._replantHeart();
+  }
+
+  /** Recompute the heart fit + special-star positions after a resize. */
+  _replantHeart() {
+    if (!this.specialGeo || !this.constellation) return;
+    this._fitHeart();
+
+    // special stars
+    const worldPos = heartWorldPositions(this.total, -900, this.heartScale, this.heartOffset);
+    this.special = worldPos;
+    const posAttr = this.specialGeo.attributes.position.array;
+    for (let i = 0; i < this.total; i++) {
+      posAttr[i * 3] = worldPos[i].x;
+      posAttr[i * 3 + 1] = worldPos[i].y;
+      posAttr[i * 3 + 2] = worldPos[i].z;
+    }
+    this.specialGeo.attributes.position.needsUpdate = true;
+
+    // constellation outline
+    const linePosAttr = this.constellation.geometry.attributes.position.array;
+    const verts = [];
+    const outline = buildHeartPolyline(120);
+    for (let i = 0; i < outline.length; i++) {
+      verts.push(
+        outline[i].x * this.heartScale,
+        outline[i].y * this.heartScale + this.heartOffset,
+        -900
+      );
+    }
+    verts.push(verts[0], verts[1], verts[2]);
+    for (let i = 0; i < verts.length; i++) linePosAttr[i] = verts[i];
+    this.constellation.geometry.attributes.position.needsUpdate = true;
   }
 
   destroy() {

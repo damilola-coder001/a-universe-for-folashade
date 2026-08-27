@@ -34,16 +34,30 @@ export function buildHeartPolyline(count) {
  * Points are spread evenly around the closed loop (using a half-step offset)
  * so no two stars ever land on the seam where the loop closes (which made
  * the first and last star overlap on the same pixel).
+ *
+ * @param {number} n          number of stars
+ * @param {number} centerZ     depth of the heart plane
+ * @param {number} scale      world-size factor (16 = ~+-256 world units wide)
+ * @param {number} yOffset    vertical shift in world units
  */
 export function heartWorldPositions(n, centerZ = -900, scale = 16, yOffset = 90) {
   const positions = [];
   const outline = buildHeartPolyline(SAMPLES);
   for (let i = 0; i < n; i++) {
-    // (i + 0.5)/n * SAMPLES distributes the n stars evenly and shifts them
-    // off the loop's start/end seam (indices 0 / SAMPLES-1 coincide).
+    // (i + 0.5) / n * SAMPLES distributes the n stars evenly and shifts
+    // them off the loop's start/end seam (indices 0 / SAMPLES-1 coincide).
     const idx = Math.round(((i + 0.5) / n) * SAMPLES) % SAMPLES;
     const p = outline[idx];
     positions.push(new THREE.Vector3(p.x * scale, p.y * scale + yOffset, centerZ));
   }
   return positions;
+}
+
+/** Heart extents at a given scale (world units), used to fit it to any viewport. */
+export function heartExtentsAt(scale = 16) {
+  return {
+    halfWidth: 16 * scale,        // max |x| of the param curve at this scale
+    top: 14.9 * scale,          // highest point (world, before yOffset)
+    bottom: -7.6 * scale,       // lowest point  (world, before yOffset)
+  };
 }
