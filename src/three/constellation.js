@@ -31,14 +31,17 @@ export function buildHeartPolyline(count) {
 
 /**
  * Returns world positions for `n` special stars placed on a heart curve.
- * Points are spread around the outline so only a handful of nodes still
- * read as a heart once connected.
+ * Points are spread evenly around the closed loop (using a half-step offset)
+ * so no two stars ever land on the seam where the loop closes (which made
+ * the first and last star overlap on the same pixel).
  */
 export function heartWorldPositions(n, centerZ = -900, scale = 16, yOffset = 90) {
   const positions = [];
   const outline = buildHeartPolyline(SAMPLES);
   for (let i = 0; i < n; i++) {
-    const idx = Math.round((i / (n - 1)) * (SAMPLES - 1));
+    // (i + 0.5)/n * SAMPLES distributes the n stars evenly and shifts them
+    // off the loop's start/end seam (indices 0 / SAMPLES-1 coincide).
+    const idx = Math.round(((i + 0.5) / n) * SAMPLES) % SAMPLES;
     const p = outline[idx];
     positions.push(new THREE.Vector3(p.x * scale, p.y * scale + yOffset, centerZ));
   }
