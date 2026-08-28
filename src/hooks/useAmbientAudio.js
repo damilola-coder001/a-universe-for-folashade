@@ -96,17 +96,17 @@ export function useAmbientAudio() {
     }, 9000);
     onStop(() => clearInterval(morphTimer));
 
-    // Very slow amplitude breathing on the pad bus (subtle life, no warble).
-    const breathe = ctx.createOscillator();
-    breathe.frequency.value = 0.09;
-    const breatheAmt = ctx.createGain();
-    breatheAmt.gain.value = 0.05;
-    breathe.connect(breatheAmt);
-    breatheAmt.connect(padBus.gain);
-    breathe.start();
-    onStop(() => {
-      try { breathe.stop(); } catch (e) {}
-    });
+    // Slow amplitude "swell" on the pad bus at control rate.
+    // Uses setTargetAtTime = smooth, click-free. Replaces the old
+    // audio-rate oscillator -> AudioParam connection, which was fragile
+    // cross-browser and added an audible throb to the pad.
+    const swellTimer = setInterval(() => {
+      if (!ctxRef.current) return;
+      const t = ctxRef.current.currentTime;
+      const level = padBus.gain.value < 0.8 ? 0.88 : 0.72;
+      padBus.gain.setTargetAtTime(level, t, 1.6);
+    }, 9000);
+    onStop(() => clearInterval(swellTimer));
 
     // ---- soft pentatonic music-box plucks (sparse, self-cleaning) ----
     const MUSIC_BOX = [523.25, 587.33, 659.25, 783.99, 880.0]; // C5 D5 E5 G5 A5
@@ -165,14 +165,17 @@ export function useAmbientAudio() {
     }
     const fns = stopFnsRef.current.slice();
     stopFnsRef.current = [];
+    // Capture the context up front and null the refs immediately so a
+    // re-start() during the 350 ms fade-out can never have the old teardown
+    // close the brand-new AudioContext (a race that silently killed audio).
+    const ctx = ctxRef.current;
+    ctxRef.current = null;
+    masterRef.current = null;
     // Let the fade-out apply before tearing nodes down.
     setTimeout(() => {
       fns.forEach((fn) => {
         try { fn(); } catch (e) {}
       });
-      const ctx = ctxRef.current;
-      ctxRef.current = null;
-      masterRef.current = null;
       if (ctx) {
         try { ctx.close(); } catch (e) {}
       }
